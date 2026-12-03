@@ -75,12 +75,23 @@ def test_model_version_igual_en_health_predict_y_model_meta(client):
 
 
 def test_request_id_es_un_uuid_distinto_en_cada_pedido(client):
-    primera = client.post("/predict", json=CLIENTE_VALIDO).json()["request_id"]
-    segunda = client.post("/predict", json=CLIENTE_VALIDO).json()["request_id"]
+    primera = client.post("/predict", json=CLIENTE_VALIDO)
+    segunda = client.post("/predict", json=CLIENTE_VALIDO)
+
+    assert primera.status_code == 200
+    assert segunda.status_code == 200
+
+    id_primero = primera.json()["request_id"]
+    id_segundo = segunda.json()["request_id"]
 
     # Tiene formato UUID y no se repite entre pedidos
-    assert UUID(primera).version == 4
-    assert primera != segunda
+    assert UUID(id_primero).version == 4
+    assert UUID(id_segundo).version == 4
+    assert id_primero != id_segundo
+
+    # El identificador del cuerpo debe coincidir con el encabezado HTTP
+    assert primera.headers["X-Request-ID"] == id_primero
+    assert segunda.headers["X-Request-ID"] == id_segundo
 
 
 def test_la_api_no_devuelve_campos_fuera_del_contrato(client, monkeypatch):
@@ -120,6 +131,9 @@ def test_la_api_no_entrega_una_respuesta_fuera_del_contrato(monkeypatch):
         respuesta = c.post("/predict", json=CLIENTE_VALIDO)
 
     assert respuesta.status_code == 500
+
+    # La solicitud debe tener un identificador aunque falle la validacion de salida
+    assert UUID(respuesta.headers["X-Request-ID"]).version == 4
 
 
 # ---------- Documentacion Swagger / OpenAPI ----------
