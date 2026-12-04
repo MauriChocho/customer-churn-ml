@@ -1,0 +1,48 @@
+# CI: recupera el modelo con DVC, ejecuta las pruebas y construye la imagen Docker
+# Si falla un paso, los siguientes no se ejecutan: sin pruebas aprobadas no hay build
+name: CI
+
+on:
+  push:
+  pull_request:
+    branches: [main]
+
+jobs:
+  pruebas-y-build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Instalar dependencias
+        run: python -m pip install -r requirements.txt
+
+      # Las credenciales se guardan en los secrets del repositorio, nunca en el codigo
+      - name: Configurar credenciales de DagsHub para DVC
+        env:
+          DAGSHUB_USER: ${{ secrets.DAGSHUB_USER }}
+          DAGSHUB_TOKEN: ${{ secrets.DAGSHUB_TOKEN }}
+        run: |
+          if [ -z "$DAGSHUB_USER" ] || [ -z "$DAGSHUB_TOKEN" ]; then
+            echo "Faltan los secrets DAGSHUB_USER y DAGSHUB_TOKEN"
+            exit 1
+          fi
+          python -m dvc remote modify origin --local auth basic
+          python -m dvc remote modify origin --local user "$DAGSHUB_USER"
+          python -m dvc remote modify origin --local password "$DAGSHUB_TOKEN"
+
+      - name: Recuperar el modelo y el dataset
+        run: python -m scripts.preparar_modelo
+
+      - name: Ejecutar las pruebas
+        run: python -m pytest test -q
+
+      - name: Construir la imagen Docker
+        run: docker build -t customer-churn-api:${{ github.sha }} .
