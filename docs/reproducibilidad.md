@@ -110,11 +110,20 @@ Este comando tiene como finalidad recuperar:
 - `data/raw/customer_churn_historical.csv`
 - `models/churn_pipeline.joblib`
 
-En la segunda entrega se documentó que un `dvc pull` sin indicar
-los archivos no realizaba la descarga esperada.
+Un `dvc pull` sin indicar los archivos no realiza la descarga.
+La causa se explica en el punto 9.7.
 
-Se conserva el procedimiento anterior, aunque la causa exacta
-de este comportamiento requiere revisión.
+El script `scripts/preparar_modelo.py` ejecuta este mismo comando
+y además verifica los archivos recuperados:
+
+```bash
+python -m scripts.preparar_modelo
+```
+
+Comprueba que el modelo y el dataset existan, no estén vacíos y
+que su huella MD5 coincida con la de su archivo `.dvc`, y que
+exista `models/model_meta.json`. Si algún control falla, se
+detiene con un mensaje y código de salida 1.
 
 ### 5.3. Verificar la existencia de los archivos
 
@@ -432,6 +441,65 @@ de reproducibilidad y CI/CD del proyecto.
 
 No se modificaron las referencias DVC, su configuración
 compartida ni los archivos de datos durante este diagnóstico.
+
+### 9.7. Causa identificada y validación desde un clon limpio
+
+Fecha: 04/12/2026.
+
+Ramas: `feature/preparar-modelo` y `feature/ci-github-actions`.
+
+**Causa del comportamiento de DVC.** El `.gitignore` contiene
+reglas con excepción:
+
+```text
+models/*
+!models/*.dvc
+data/raw/*
+!data/raw/*.dvc
+```
+
+Git respeta la excepción y versiona los archivos `.dvc`. DVC 3.67.1
+no la respeta: considera ignorados los archivos `.dvc` y, por eso,
+`dvc status`, `dvc list` y `dvc pull` sin argumentos no encuentran
+nada. Indicando el archivo `.dvc` (por ejemplo,
+`dvc status models/churn_pipeline.joblib.dvc`) funcionan
+correctamente.
+
+Se comprobó en un clon limpio en Linux: con esas reglas,
+`dvc status` informa que no hay datos rastreados; al reemplazar
+`models/*` por `models/*.joblib`, detecta los dos archivos.
+No se modificó el `.gitignore`: el procedimiento indica los
+archivos explícitamente.
+
+**Credenciales.** Sin `.dvc/config.local`, DVC no informa un
+error de autorización: indica que los archivos no existen en el
+remote (`Missing cache files`).
+
+**Modelo local desactualizado.** Antes de la corrección de
+`test_integracion_modelos.py`, la suite completa podía
+sobrescribir `models/churn_pipeline.joblib` con un modelo
+reentrenado. En ese caso, `dvc pull` no reemplaza el archivo
+(`Can't remove the following unsaved files`). Se detecta
+comparando la huella con la del punto 5.4; el script de
+preparación lo informa.
+
+**Validación desde un clon limpio (Windows).**
+
+1. Clon de la rama en una carpeta nueva.
+2. Entorno virtual nuevo y `pip install -r requirements.txt`.
+3. Credenciales en `.dvc/config.local`.
+4. `python -m scripts.preparar_modelo`:
+   `2 files fetched and 2 files added`, `Listo` y código 0.
+5. `python -m pytest test -q`: `91 passed` (suite de ese momento).
+
+**Validación en GitHub Actions.** El workflow
+`.github/workflows/ci.yml` repite el procedimiento en un entorno
+nuevo en cada ejecución: instala dependencias, recupera los
+archivos con las credenciales de los secrets, ejecuta las
+pruebas y construye la imagen Docker.
+
+Con esto quedan cubiertas las verificaciones pendientes
+del punto 9.6.
 
 ## 10. Documentación relacionada
 
