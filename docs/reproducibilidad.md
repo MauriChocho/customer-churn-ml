@@ -501,6 +501,80 @@ pruebas y construye la imagen Docker.
 Con esto quedan cubiertas las verificaciones pendientes
 del punto 9.6.
 
+### 9.8. Evidencias de CI y de Docker
+
+Fecha: 04/12/2026.
+
+**Ejecuciones del workflow en GitHub Actions.**
+
+Primera ejecución: pruebas y build de la imagen en verde.
+
+![Run 1: pruebas y build en verde](evidencias/ci/15_ci_run1_pruebas_y_build_ok.png)
+
+Fallo controlado: una prueba falla (`1 failed, 91 passed`) y el
+paso de construcción de la imagen Docker se saltea. Los fallos de
+las pruebas bloquean el build.
+
+![Run 2: fallo controlado que bloquea el build](evidencias/ci/16_ci_run2_fallo_controlado_bloquea_build.png)
+
+Revert del fallo controlado: el workflow vuelve a verde.
+
+![Run 3: revert, el CI vuelve a verde](evidencias/ci/17_ci_run3_revert_vuelve_a_verde.png)
+
+Corrección de la sintaxis del workflow.
+
+![Run 5: corrección de la sintaxis del workflow](evidencias/ci/18_ci_run5_fix_sintaxis_workflow.png)
+
+Ejecución sobre la rama del PR #45, que ya incluye las pruebas de
+observabilidad de la API: pruebas y build en verde.
+
+![Run 7: PR 45 en verde](evidencias/ci/19_ci_run7_pr45_documentacion_ok.png)
+
+**Prueba con Docker desde un clon limpio.**
+
+Entorno: Windows, Docker Desktop 29.10.1 con WSL 2 y Python 3.12.5,
+en una computadora distinta de la habitual.
+
+1. Clon nuevo del repositorio, entorno virtual nuevo y
+   `pip install -r requirements.txt`.
+2. Credenciales de DagsHub en `.dvc/config.local`.
+3. `python -m scripts.preparar_modelo`: recupera el modelo y el
+   dataset y termina en `Listo`.
+4. `docker compose up --build -d`: construye la imagen y levanta
+   el contenedor.
+
+`docker compose ps` muestra el servicio `churn-api` en estado
+`healthy`:
+
+![Contenedor healthy](evidencias/reproducibilidad/20_docker_compose_ps_healthy.jpeg)
+
+`GET /health` responde con el modelo cargado y la versión 1:
+
+![Health con el modelo cargado](evidencias/reproducibilidad/21_docker_health_ok.jpeg)
+
+`POST /predict` desde Swagger responde HTTP 200 con los cinco
+campos del contrato y la versión 1 del modelo:
+
+![Predicción con HTTP 200](evidencias/reproducibilidad/22_docker_predict_http_200.jpeg)
+
+**Control del Dockerfile.** Se verificó que el build se detiene
+cuando el modelo no está disponible:
+
+- Sin `models/churn_pipeline.joblib`: el paso
+  `RUN test -s models/churn_pipeline.joblib` falla con el mensaje
+  `Falta el modelo: ejecutar python -m scripts.preparar_modelo`.
+
+![Build sin el modelo](evidencias/reproducibilidad/23_docker_build_sin_modelo_falla.jpeg)
+
+- Con el archivo vacío (0 bytes): el build falla con el mismo
+  mensaje.
+
+![Build con el modelo vacío](evidencias/reproducibilidad/24_docker_build_modelo_vacio_falla.jpeg)
+
+Después de la prueba se restauró el modelo y su huella MD5
+volvió a coincidir con la del punto 5.4
+(`2657E6F63A25CEDA66E407C2755ABF79`).
+
 ## 10. Documentación relacionada
 
 - [Entrenamiento de modelos](entrenamiento_modelos.md).
