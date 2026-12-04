@@ -19,6 +19,9 @@ COPY src/ ./src/
 #    El .joblib debe existir en models/ antes de hacer "docker build" (ver README).
 COPY models/ ./models/
 
+# Si falta el modelo o esta vacio, el build se detiene
+RUN test -s models/churn_pipeline.joblib || (echo "Falta el modelo: ejecutar python -m scripts.preparar_modelo" && exit 1)
+
 EXPOSE 8000
 
 # La API escucha en 0.0.0.0 para ser accesible desde fuera del contenedor
