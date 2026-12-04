@@ -1,14 +1,16 @@
+
 # Crea la aplicacion FastAPI, carga el modelo una sola vez al arrancar
 # y expone GET /health para saber si el servicio esta listo.
 
-import json                      
+import json
 import logging
 import os
 from uuid import uuid4
 from contextlib import asynccontextmanager
-from pathlib import Path        
+from pathlib import Path
+from time import perf_counter
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 
 from app.schemas import PredictionRequest, PredictionResponse
@@ -25,7 +27,7 @@ logger = logging.getLogger("churn-api")
 META_PATH = Path(__file__).resolve().parents[1] / "models" / "model_meta.json"
 
 
-#  la version del modelo exportado; si no existe, usa la variable de entorno
+# la version del modelo exportado; si no existe, usa la variable de entorno
 def leer_version():
     if META_PATH.exists():
         return json.loads(META_PATH.read_text())["model_version"]
@@ -36,11 +38,11 @@ def leer_version():
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     app.state.pipeline = None
-    app.state.model_version = leer_version()          
+    app.state.model_version = leer_version()
 
     try:
         app.state.pipeline = cargar_modelo()
-        logger.info("Modelo cargado correctamente. Version: %s", app.state.model_version)  
+        logger.info("Modelo cargado correctamente. Version: %s", app.state.model_version)
     except Exception:
         # La API arranca igual, pero /health avisa que no esta lista
         logger.exception("No se pudo cargar el modelo")
@@ -56,6 +58,60 @@ app = FastAPI(
     version="0.2.0",
     lifespan=lifespan,
 )
+
+
+# Registra el resultado y la duracion de cada solicitud sin guardar datos del cliente
+def registrar_solicitud(request: Request, status_code: int):
+    duracion_ms = (perf_counter() - request.state.inicio) * 1000
+
+    # El nivel del log depende del codigo HTTP de la respuesta
+    if status_code >= 500:
+        nivel = logging.ERROR
+    elif status_code >= 400:
+        nivel = logging.WARNING
+    else:
+        nivel = logging.INFO
+
+    logger.log(
+        nivel,
+        "request_id=%s method=%s path=%s status_code=%s duration_ms=%.2f model_version=%s",
+        request.state.request_id,
+        request.method,
+        request.url.path,
+        status_code,
+        duracion_ms,
+        getattr(request.app.state, "model_version", "desconocida"),
+    )
+
+
+# Genera un identificador unico antes de validar cada solicitud
+@app.middleware("http")
+async def identificar_solicitud(request: Request, call_next):
+    request.state.inicio = perf_counter()
+    request.state.request_id = str(uuid4())
+
+    respuesta = await call_next(request)
+
+    # Devuelve el identificador tambien en las respuestas de error manejadas
+    respuesta.headers["X-Request-ID"] = request.state.request_id
+
+    # Registra el resultado y el tiempo de procesamiento de la solicitud
+    registrar_solicitud(request, respuesta.status_code)
+
+    return respuesta
+
+
+# Conserva el identificador cuando ocurre un error no manejado
+@app.exception_handler(Exception)
+async def manejar_error_interno(request: Request, exc: Exception):
+    # Registra las solicitudes que no pudieron completar el middleware
+    registrar_solicitud(request, 500)
+
+    return JSONResponse(
+        status_code=500,
+        content={"detail": "Error interno del servidor"},
+        headers={"X-Request-ID": request.state.request_id},
+    )
 
 
 # Estado del servicio y version del modelo cargado
@@ -76,10 +132,11 @@ def health():
         "model_loaded": True,
         "model_version": app.state.model_version,
     }
-    
+
+
 # Recibe los datos validados del cliente y devuelve la prediccion
 @app.post("/predict", response_model=PredictionResponse, tags=["Prediccion"])
-def predict(request: PredictionRequest):
+def predict(request: PredictionRequest, solicitud: Request):
     # Si el modelo no esta disponible, no podemos realizar la prediccion
     if app.state.pipeline is None:
         raise HTTPException(
@@ -99,13 +156,16 @@ def predict(request: PredictionRequest):
             app.state.model_version,
         )
     except Exception:
-        logger.exception("Error al realizar la prediccion")
+        logger.error(
+            "Error al realizar la prediccion. request_id=%s",
+            solicitud.state.request_id,
+        )
         raise HTTPException(
             status_code=500,
             detail="Error interno al realizar la prediccion",
         ) from None
 
-    # Generamos un identificador unico para esta solicitud
-    resultado["request_id"] = str(uuid4())
+    # Reutilizamos el identificador generado por el middleware
+    resultado["request_id"] = solicitud.state.request_id
 
     return resultado

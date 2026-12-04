@@ -143,13 +143,15 @@ def test_total_charges_es_opcional():
     assert PredictionRequest(**con_null).TotalCharges is None
 
 
-def test_campo_de_mas_se_ignora():
-    # Si llega customerID, no genera error y no queda en los datos del modelo
+def test_campo_de_mas_se_rechaza():
+    # Si llega customerID, Pydantic genera un error de validacion
     cliente = dict(CLIENTE_VALIDO, customerID="0000-TEST")
 
-    datos = PredictionRequest(**cliente).model_dump()
+    with pytest.raises(ValidationError) as error:
+        PredictionRequest(**cliente)
 
-    assert "customerID" not in datos
+    assert campos_con_error(error.value) == {"customerID"}
+    assert error.value.errors()[0]["type"] == "extra_forbidden"
 
 
 def test_el_contrato_tiene_las_columnas_del_pipeline():

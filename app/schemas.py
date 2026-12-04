@@ -10,8 +10,10 @@ SiNo = Literal["No", "Yes"]
 SiNoSinInternet = Literal["No", "No internet service", "Yes"]
 
 
-# Si llega customerID u otro campo que no usamos, se ignora
+# Si llega customerID u otro campo fuera del contrato, se rechaza la solicitud
 class PredictionRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     gender: Literal["Female", "Male"]
     SeniorCitizen: Literal[0, 1]
     Partner: SiNo

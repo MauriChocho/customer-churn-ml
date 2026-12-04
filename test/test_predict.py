@@ -1,5 +1,7 @@
 # Pruebas del endpoint POST /predict
 
+from uuid import UUID
+
 from fastapi.testclient import TestClient
 
 from app.main import app
@@ -44,7 +46,7 @@ def test_predict_cliente_valido():
     assert 0 <= resultado["probability"] <= 1
     assert resultado["risk_level"] in ("LOW", "MEDIUM", "HIGH")
     assert isinstance(resultado["model_version"], str)
-    
+
     # Verificamos que la respuesta tenga los cinco campos del contrato
     assert set(resultado.keys()) == {
         "prediction",
@@ -71,6 +73,10 @@ def test_predict_modelo_no_disponible():
     assert respuesta.status_code == 503
     assert respuesta.json()["detail"] == "El modelo no esta disponible"
 
+    # La solicitud debe tener un identificador aunque el modelo no este disponible
+    assert UUID(respuesta.headers["X-Request-ID"]).version == 4
+
+
 # Verifica que la API devuelva HTTP 500 si ocurre un error inesperado al predecir
 def test_predict_error_interno(monkeypatch):
     # Simulamos un fallo en la funcion de inferencia
@@ -86,7 +92,11 @@ def test_predict_error_interno(monkeypatch):
     # La API debe responder con un error controlado, sin exponer detalles internos
     assert respuesta.status_code == 500
     assert respuesta.json()["detail"] == "Error interno al realizar la prediccion"
-    
+
+    # La solicitud debe tener un identificador aunque falle la prediccion
+    assert UUID(respuesta.headers["X-Request-ID"]).version == 4
+
+
 # Verifica que la API rechace datos invalidos con HTTP 422
 def test_predict_datos_invalidos():
     # Copiamos un cliente valido para modificar solamente un campo
@@ -101,3 +111,6 @@ def test_predict_datos_invalidos():
 
     # FastAPI debe rechazar la solicitud antes de llamar al modelo
     assert respuesta.status_code == 422
+
+    # La solicitud debe tener un identificador aunque los datos sean invalidos
+    assert UUID(respuesta.headers["X-Request-ID"]).version == 4
