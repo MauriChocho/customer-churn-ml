@@ -43,9 +43,11 @@ def main():
         [sys.executable, "-m", "dvc", "pull", *ARCHIVOS_DVC], cwd=RAIZ
     )
     if resultado.returncode != 0:
+        # El detalle esta en el mensaje de DVC que aparece arriba
         detener(
-            "dvc pull fallo. Revisar las credenciales de DagsHub "
-            "(.dvc/config.local) y la conexion."
+            "dvc pull fallo. Puede faltar configurar las credenciales de "
+            "DagsHub (.dvc/config.local) o haber un archivo local distinto "
+            "del versionado."
         )
 
     for archivo in (MODELO, DATASET):
