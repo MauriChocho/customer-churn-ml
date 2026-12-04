@@ -73,3 +73,14 @@ def test_predict_pedido_vacio():
 
     assert respuesta.status_code == 422
     assert campos_con_error(respuesta) == set(CLIENTE_VALIDO) - {"TotalCharges"}
+
+
+def test_predict_campo_de_mas():
+    # La API debe rechazar los campos que no pertenecen al contrato
+    cliente = dict(CLIENTE_VALIDO, customerID="0000-TEST")
+
+    respuesta = enviar(cliente)
+
+    assert respuesta.status_code == 422
+    assert campos_con_error(respuesta) == {"customerID"}
+    assert respuesta.json()["detail"][0]["type"] == "extra_forbidden"
