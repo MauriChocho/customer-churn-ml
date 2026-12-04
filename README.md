@@ -152,6 +152,7 @@ exportación y trazabilidad:
 
 ```text
 customer-churn-ml/
+|-- .github/workflows/     # CI con GitHub Actions
 |-- app/                   # API y contratos Pydantic
 |-- data/                  # Dataset gestionado con DVC
 |-- docs/                  # Documentacion tecnica y runbook
@@ -164,7 +165,7 @@ customer-churn-ml/
 |-- models/                # Modelo exportado y metadatos
 |-- monitoring/            # Monitoreo del modelo
 |-- notebooks/             # Analisis y experimentacion
-|-- scripts/               # Exportacion del modelo
+|-- scripts/               # Exportacion y preparacion del modelo
 |-- src/
 |   |-- data/              # EDA
 |   |-- evaluation/        # Comparacion y umbrales
@@ -218,15 +219,30 @@ python -m pip install -r requirements.txt
 Configurar las credenciales personales de DagsHub siguiendo
 las instrucciones de [Reproducibilidad](docs/reproducibilidad.md).
 
-El procedimiento documentado de recuperación utiliza
-las referencias DVC explícitamente:
+Luego ejecutar el script de preparación:
 
 ```bash
-python -m dvc pull models/churn_pipeline.joblib.dvc data/raw/customer_churn_historical.csv.dvc
+python -m scripts.preparar_modelo
 ```
 
-Verificar que ambos archivos estén disponibles antes de
-ejecutar la suite completa.
+El script ejecuta `dvc pull` indicando explícitamente
+`models/churn_pipeline.joblib.dvc` y
+`data/raw/customer_churn_historical.csv.dvc`, y verifica que:
+
+- El modelo y el dataset existan y no estén vacíos.
+- Su huella MD5 coincida con la registrada en su archivo `.dvc`.
+- Exista `models/model_meta.json`.
+
+Si algún control falla, se detiene con un mensaje y código de
+salida 1. Al terminar correctamente muestra:
+
+```text
+Listo: modelo, dataset y model_meta.json disponibles.
+```
+
+Los archivos se indican explícitamente porque un `dvc pull`
+sin argumentos no los encuentra (ver
+[Reproducibilidad](docs/reproducibilidad.md), punto 9.7).
 
 ### 5. Ejecutar las pruebas
 
@@ -341,12 +357,17 @@ el modelo exportado.
 
 La API no requiere conexión a DagsHub durante la inferencia.
 
-Para construir y ejecutar el servicio localmente, con
-el modelo disponible:
+Para construir y ejecutar el servicio localmente, primero
+se recupera el modelo y luego se construye la imagen:
 
 ```bash
+python -m scripts.preparar_modelo
 docker compose up -d --build
 ```
+
+El `Dockerfile` verifica que `models/churn_pipeline.joblib`
+exista y no esté vacío: si falta, la construcción se detiene
+con el mensaje `Falta el modelo: ejecutar python -m scripts.preparar_modelo`.
 
 Verificar el estado del servicio:
 
@@ -371,17 +392,35 @@ los procedimientos operativos y de diagnóstico.
 
 ## CI/CD, GHCR y despliegue
 
-Sección pendiente de completar con la integración definitiva
-de los workflows de CI/CD, la publicación de imágenes en GHCR
-y las verificaciones del despliegue.
+### Integración continua (CI)
 
-La documentación deberá incluir:
+El workflow `.github/workflows/ci.yml` se ejecuta en cada push
+y en cada Pull Request hacia `main`. Sus pasos son:
 
-- Workflows de GitHub Actions.
-- Ejecución de pruebas automatizadas.
-- Construcción y publicación de imágenes.
-- Identificación de las imágenes mediante tags.
-- Procedimiento de despliegue y actualización del servicio.
+1. Descargar el repositorio.
+2. Configurar Python 3.11.
+3. Instalar las dependencias de `requirements.txt`.
+4. Configurar las credenciales de DVC desde los secrets
+   `DAGSHUB_USER` y `DAGSHUB_TOKEN`.
+5. Recuperar el modelo y el dataset con `python -m scripts.preparar_modelo`.
+6. Ejecutar las pruebas con `python -m pytest test -q`.
+7. Construir la imagen Docker.
+
+Si un paso falla, los siguientes no se ejecutan: sin pruebas
+aprobadas no se construye la imagen. Esto se verificó con una
+prueba que falla a propósito en la rama `feature/ci-fallo-controlado`:
+el paso de pruebas terminó con `1 failed` y la imagen no se
+construyó. Luego se revirtió el cambio y el workflow volvió a
+terminar correctamente.
+
+Los secrets se cargan en GitHub, en Settings, Secrets and
+variables, Actions. Sus valores no se incluyen en el código.
+
+### Publicación en GHCR y despliegue
+
+Pendiente de completar con la publicación de imágenes en GHCR,
+su identificación mediante tags y el procedimiento de despliegue
+y actualización del servicio.
 
 ## Observabilidad
 
@@ -451,13 +490,17 @@ utilizados durante la inferencia.
 
 - Las pruebas de integración con MLflow utilizan llamadas
   simuladas y no verifican la conexión real con DagsHub.
-- La reproducibilidad desde un clon limpio requiere una
-  nueva validación durante la integración final.
+- `dvc status` y `dvc pull` sin indicar archivos no encuentran
+  los archivos versionados, por las reglas con excepción del
+  `.gitignore`. Se indican los archivos `.dvc` explícitamente.
+- La construcción de la imagen Docker se verifica en GitHub
+  Actions; la prueba desde un clon limpio en Windows no incluyó
+  Docker local.
 - Las mediciones individuales de latencia no constituyen
   pruebas de carga.
 - La observabilidad implementada no incluye alertas automáticas
   ni plataformas externas de monitoreo.
-- Las verificaciones definitivas de CI/CD, deployment y
+- Las verificaciones definitivas de GHCR, deployment y
   Model Monitoring deben incorporarse durante la integración.
 
 ## Estado del proyecto
