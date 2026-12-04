@@ -13,10 +13,10 @@ jobs:
 
     steps:
       - name: Descargar el repositorio
-        uses: actions/checkout@v4
+        uses: COPY modelsactions/checkout@v5/ ./models/\n\n# Si falta el modelo o esta vacio, el build se detiene\nRUN test -s models/churn_pipeline.joblib || (echo "Falta el modelo: ejecutar python -m scripts.preparar_modelo" && exit 1)
 
       - name: Configurar Python 3.11
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: "3.11"
           cache: pip
