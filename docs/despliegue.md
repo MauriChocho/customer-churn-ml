@@ -109,3 +109,136 @@ $ docker rm -f prueba-puerto
 | Acceso a `ghcr.io` | HTTP 405 | El host alcanza GHCR. El código 405 indica que el servidor respondió... |
 | Puerto 8000 | HTTP 200 | Docker publica correctamente el puerto 8000... |
 
+
+
+## 3. Publicación de la imagen en GHCR
+
+La publicación se agregó al workflow de integración continua
+existente (`.github/workflows/ci.yml`), como pasos finales del
+mismo job. De esta forma, la imagen que se publica es la misma
+que ya superó la recuperación del modelo, las pruebas y el build.
+
+### 3.1. Cuándo se publica
+
+La publicación se ejecuta únicamente cuando se crea un tag de
+versión con el formato `v*` (por ejemplo, `v1.0.0`). En los push
+y Pull Requests habituales, el workflow ejecuta las pruebas y el
+build, y omite los pasos de publicación.
+
+| Evento | Pruebas y build | Publicación en GHCR |
+|---|---|---|
+| Push o Pull Request | Sí | No (paso omitido) |
+| Tag de versión `v*` | Sí | Sí, solo si los pasos anteriores finalizan correctamente |
+
+Si una prueba falla, el workflow se detiene y la imagen no se
+publica.
+
+### 3.2. Autenticación y permisos
+
+El workflow se autentica en GHCR con el token que GitHub genera
+automáticamente en cada ejecución (`GITHUB_TOKEN`). No se crearon
+tokens personales ni se almacenan contraseñas en el repositorio.
+
+Los permisos del token se limitan a lo necesario:
+
+```yaml
+permissions:
+  contents: read     # leer el repositorio
+  packages: write    # publicar la imagen en GHCR
+```
+
+### 3.3. Nombre y estrategia de tags
+
+| Elemento | Valor |
+|---|---|
+| Imagen | `ghcr.io/maurichocho/customer-churn-api` |
+| Tag de versión | El nombre del tag de Git, por ejemplo `v1.0.0` |
+| Tag de commit | `sha-` seguido de los primeros 7 caracteres del commit |
+
+Cada publicación genera ambos tags. El tag de versión se utiliza
+para desplegar y actualizar el servicio; el tag de commit
+identifica de forma inequívoca el código que originó la imagen.
+No se publica únicamente `latest`, para que cada despliegue
+apunte a una versión explícita.
+
+### 3.4. Etiquetas de la imagen
+
+Durante el build se agregan etiquetas estándar OCI que quedan
+guardadas dentro de la imagen:
+
+| Etiqueta | Contenido |
+|---|---|
+| `org.opencontainers.image.source` | URL del repositorio en GitHub |
+| `org.opencontainers.image.revision` | Commit completo que originó la imagen |
+| `org.opencontainers.image.version` | Tag de versión |
+
+La etiqueta `source` vincula además el paquete de GHCR con el
+repositorio.
+
+### 3.5. Publicación verificada
+
+La publicación se agregó al workflow de integración continua
+existente (`.github/workflows/ci.yml`), como pasos finales del
+mismo job. De esta forma, la imagen que se publica es la misma
+que ya superó la recuperación del modelo, las pruebas y el build.
+
+### 3.1. Cuándo se publica
+
+La publicación se ejecuta únicamente cuando se crea un tag de
+versión con el formato `v*` (por ejemplo, `v1.0.0`). En los push
+y Pull Requests habituales, el workflow ejecuta las pruebas y el
+build, y omite los pasos de publicación.
+
+| Evento | Pruebas y build | Publicación en GHCR |
+|---|---|---|
+| Push o Pull Request | Sí | No (paso omitido) |
+| Tag de versión `v*` | Sí | Sí, solo si los pasos anteriores finalizan correctamente |
+
+Si una prueba falla, el workflow se detiene y la imagen no se
+publica.
+
+### 3.2. Autenticación y permisos
+
+El workflow se autentica en GHCR con el token que GitHub genera
+automáticamente en cada ejecución (`GITHUB_TOKEN`). No se crearon
+tokens personales ni se almacenan contraseñas en el repositorio.
+
+Los permisos del token se limitan a lo necesario:
+
+```yaml
+permissions:
+  contents: read     # leer el repositorio
+  packages: write    # publicar la imagen en GHCR
+```
+
+### 3.3. Nombre y estrategia de tags
+
+| Elemento | Valor |
+|---|---|
+| Imagen | `ghcr.io/maurichocho/customer-churn-api` |
+| Tag de versión | El nombre del tag de Git, por ejemplo `v1.0.0` |
+| Tag de commit | `sha-` seguido de los primeros 7 caracteres del commit |
+
+Cada publicación genera ambos tags. El tag de versión se utiliza
+para desplegar y actualizar el servicio; el tag de commit
+identifica de forma inequívoca el código que originó la imagen.
+No se publica únicamente `latest`, para que cada despliegue
+apunte a una versión explícita.
+
+### 3.4. Etiquetas de la imagen
+
+Durante el build se agregan etiquetas estándar OCI que quedan
+guardadas dentro de la imagen:
+
+| Etiqueta | Contenido |
+|---|---|
+| `org.opencontainers.image.source` | URL del repositorio en GitHub |
+| `org.opencontainers.image.revision` | Commit completo que originó la imagen |
+| `org.opencontainers.image.version` | Tag de versión |
+
+La etiqueta `source` vincula además el paquete de GHCR con el
+repositorio.
+
+### 3.5. Publicación verificada
+
+<!-- Completar después de la primera publicación: tag utilizado, resultado del workflow, tags visibles en Packages y visibilidad del paquete. Incluir capturas 25 y 26. -->
