@@ -155,9 +155,11 @@ customer-churn-ml/
 |-- .github/workflows/     # CI con GitHub Actions
 |-- app/                   # API y contratos Pydantic
 |-- data/                  # Dataset gestionado con DVC
+|-- deploy/                # Despliegue con la imagen publicada en GHCR
 |-- docs/                  # Documentacion tecnica y runbook
 |   |-- evidencias/
 |   |-- api_testing_observabilidad.md
+|   |-- despliegue.md
 |   |-- entrenamiento_modelos.md
 |   |-- reproducibilidad.md
 |   |-- runbook.md
@@ -418,9 +420,30 @@ variables, Actions. Sus valores no se incluyen en el código.
 
 ### Publicación en GHCR y despliegue
 
-Pendiente de completar con la publicación de imágenes en GHCR,
-su identificación mediante tags y el procedimiento de despliegue
-y actualización del servicio.
+Al crear un tag de versión (`v*`), el mismo workflow publica la
+imagen en GitHub Container Registry, solo si las pruebas y el
+build finalizaron correctamente:
+
+`ghcr.io/maurichocho/customer-churn-api:<versión>`
+
+Cada publicación genera un tag de versión (por ejemplo,
+`v1.0.0-rc.2`) y un tag de commit (`sha-<commit>`). La imagen
+incluye el commit de origen en sus etiquetas y el modelo
+exportado del Model Registry.
+
+El servicio se despliega en un host Linux con la carpeta
+`deploy/`, que utiliza la imagen publicada sin construirla:
+
+```bash
+cp .env.example .env      # IMAGE_TAG define la versión
+docker compose pull
+docker compose up -d
+```
+
+El despliegue, la verificación con `request_id` en los logs y la
+actualización entre versiones se documentan en
+[Publicación en GHCR y despliegue](docs/despliegue.md).
+La operación diaria se describe en el [Runbook](docs/runbook.md).
 
 ## Observabilidad
 
@@ -472,6 +495,7 @@ utilizados durante la inferencia.
 | [Reporte EDA](src/data/reporte_eda.md) | Análisis exploratorio de los datos. |
 | [Comparación de modelos](src/evaluation/comparacion_modelos.md) | Resultados y selección del modelo. |
 | [Justificación de umbrales](src/evaluation/justificacion_umbrales.md) | Metodología y niveles de riesgo. |
+| [Publicación en GHCR y despliegue](docs/despliegue.md) | Publicación de la imagen, trazabilidad, despliegue en Linux y actualización. |
 
 ## Stack tecnológico
 
@@ -485,6 +509,7 @@ utilizados durante la inferencia.
 | API | FastAPI, Uvicorn, Pydantic |
 | Testing | pytest, httpx |
 | Contenedores | Docker, Docker Compose |
+| CI/CD y despliegue | GitHub Actions, GitHub Container Registry (GHCR) |
 
 ## Limitaciones conocidas
 
@@ -500,8 +525,11 @@ utilizados durante la inferencia.
   pruebas de carga.
 - La observabilidad implementada no incluye alertas automáticas
   ni plataformas externas de monitoreo.
-- Las verificaciones definitivas de GHCR, deployment y
-  Model Monitoring deben incorporarse durante la integración.
+- El despliegue se verificó en GitHub Codespaces, un entorno
+  Linux temporal. Un servicio permanente requeriría una máquina
+  virtual o un servidor dedicado; el procedimiento sería el mismo.
+- Las verificaciones definitivas de Model Monitoring deben
+  incorporarse durante la integración.
 
 ## Estado del proyecto
 
