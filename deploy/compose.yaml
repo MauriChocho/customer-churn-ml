@@ -1,0 +1,22 @@
+# Despliegue en el host Linux: usa la imagen publicada en GHCR y no construye nada.
+# La versión a desplegar se define en el archivo .env (variable IMAGE_TAG).
+# Uso, desde esta carpeta:
+#   cp .env.example .env
+#   docker compose pull
+#   docker compose up -d
+
+services:
+  api:
+    image: ghcr.io/maurichocho/customer-churn-api:${IMAGE_TAG:?Definir IMAGE_TAG en el archivo .env}
+    container_name: churn-api
+    ports:
+      - "8000:8000"
+    environment:
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    restart: unless-stopped
