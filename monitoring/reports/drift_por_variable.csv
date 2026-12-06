@@ -1,0 +1,20 @@
+variable,tipo,test,score,umbral,drift
+MonthlyCharges,num,Wasserstein distance (normed),0.4846,0.1,True
+tenure,num,Wasserstein distance (normed),0.4827,0.1,True
+TotalCharges,num,Wasserstein distance (normed),0.177,0.1,True
+StreamingTV,cat,Jensen-Shannon distance,0.1205,0.1,True
+OnlineSecurity,cat,Jensen-Shannon distance,0.1174,0.1,True
+StreamingMovies,cat,Jensen-Shannon distance,0.1165,0.1,True
+InternetService,cat,Jensen-Shannon distance,0.1149,0.1,True
+TechSupport,cat,Jensen-Shannon distance,0.1134,0.1,True
+Contract,cat,Jensen-Shannon distance,0.1059,0.1,True
+DeviceProtection,cat,Jensen-Shannon distance,0.1027,0.1,True
+OnlineBackup,cat,Jensen-Shannon distance,0.1019,0.1,True
+PaymentMethod,cat,Jensen-Shannon distance,0.0732,0.1,False
+PaperlessBilling,cat,Jensen-Shannon distance,0.0546,0.1,False
+Dependents,cat,Jensen-Shannon distance,0.0392,0.1,False
+Partner,cat,Jensen-Shannon distance,0.0355,0.1,False
+MultipleLines,cat,Jensen-Shannon distance,0.0251,0.1,False
+PhoneService,cat,Jensen-Shannon distance,0.0064,0.1,False
+gender,cat,Jensen-Shannon distance,0.0056,0.1,False
+SeniorCitizen,cat,Jensen-Shannon distance,0.004,0.1,False
