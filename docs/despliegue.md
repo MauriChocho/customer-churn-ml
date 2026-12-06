@@ -469,7 +469,102 @@ Los horarios de los logs están expresados en UTC.
 
 ## 6. Actualización del servicio
 
-<!-- Pendiente: paso 3.6 -->
+Se verificó el procedimiento de actualización pasando el servicio
+desplegado de `v1.0.0-rc.1` a `v1.0.0-rc.2`.
+
+### 6.1. Publicación de la nueva versión
+
+La versión `v1.0.0-rc.2` se generó a partir del commit `4092d9d`,
+que actualiza `docker/login-action` a v4 en el workflow (ver
+sección 7). No modifica la API ni el modelo, por lo que permite
+validar el procedimiento de actualización de forma aislada.
+
+El workflow del tag finalizó correctamente y sin advertencias:
+
+![Workflow del tag v1.0.0-rc.2](evidencias/despliegue/30_ghcr_ci_tag_rc2_ok.png)
+
+La nueva versión quedó disponible en GHCR junto a la anterior:
+
+![Paquete con la versión v1.0.0-rc.2](evidencias/despliegue/31_ghcr_package_rc2.png)
+
+### 6.2. Procedimiento
+
+La actualización se realiza cambiando una sola línea de `.env` y
+volviendo a descargar e iniciar el servicio:
+
+```text
+$ grep IMAGE_TAG .env
+IMAGE_TAG=v1.0.0-rc.1
+
+$ docker compose ps
+NAME        IMAGE                                                STATUS
+churn-api   ghcr.io/maurichocho/customer-churn-api:v1.0.0-rc.1   Up 11 minutes (healthy)
+
+$ sed -i 's/^IMAGE_TAG=.*/IMAGE_TAG=v1.0.0-rc.2/' .env
+
+$ docker compose pull
+ ✔ Image ghcr.io/maurichocho/customer-churn-api:v1.0.0-rc.2 Pulled
+
+$ docker compose up -d
+ ✔ Container churn-api Started
+```
+
+Docker Compose detecta que la imagen cambió y reemplaza el
+contenedor por uno nuevo con la versión indicada.
+
+### 6.3. Verificación
+
+```text
+$ docker compose ps
+NAME        IMAGE                                                CREATED          STATUS
+churn-api   ghcr.io/maurichocho/customer-churn-api:v1.0.0-rc.2   28 seconds ago   Up 19 seconds (healthy)
+
+$ docker inspect churn-api --format '{{ index .Config.Labels "org.opencontainers.image.version" }} {{ index .Config.Labels "org.opencontainers.image.revision" }}'
+v1.0.0-rc.2 4092d9d97d4be6757bc99d133332ec44249fb1bc
+
+$ curl -s http://localhost:8000/health | python3 -m json.tool
+{
+    "status": "ok",
+    "model_loaded": true,
+    "model_version": "1"
+}
+
+$ curl -s -X POST http://localhost:8000/predict -H "Content-Type: application/json" -d @ejemplo_cliente.json | python3 -m json.tool
+{
+    "prediction": "CHURN",
+    "probability": 0.9462894976918009,
+    "risk_level": "HIGH",
+    "model_version": "1",
+    "request_id": "719daaf8-3401-4156-af88-49b4557a79ee"
+}
+```
+
+![Servicio actualizado a v1.0.0-rc.2](evidencias/despliegue/32_deploy_actualizacion_rc2.png)
+
+| Verificación | Antes | Después |
+|---|---|---|
+| Versión configurada | `v1.0.0-rc.1` | `v1.0.0-rc.2` |
+| Contenedor | Creado aprox. 1 hora antes | Recreado (28 segundos) |
+| Estado | `healthy` | `healthy` |
+| Commit de la imagen | `b2bd919` | `4092d9d` |
+| Predicción del cliente de ejemplo | `CHURN`, 0,946, `HIGH` | `CHURN`, 0,946, `HIGH` |
+
+La predicción es idéntica antes y después de la actualización, lo
+que confirma que el cambio de versión no alteró el comportamiento
+del modelo.
+
+### 6.4. Vuelta a la versión anterior
+
+Si una versión nueva presentara problemas, se vuelve a la anterior
+con el mismo procedimiento, indicando el tag previo en `.env`:
+
+```bash
+sed -i 's/^IMAGE_TAG=.*/IMAGE_TAG=v1.0.0-rc.1/' .env
+docker compose pull
+docker compose up -d
+```
+
+Esto es posible porque cada versión se conserva en GHCR con su tag.
 
 ## 7. Problemas encontrados y soluciones
 
@@ -477,7 +572,7 @@ Los horarios de los logs están expresados en UTC.
 |---|---|
 | No fue posible obtener un host en Azure for Students ni en Google Cloud sin medio de pago. | Se utilizó GitHub Codespaces desde una plantilla en blanco (ver punto 2.1). |
 | La primera ejecución del tag falló al publicar con `denied`: las capas se subieron y el paquete se creó, pero GHCR rechazó el registro de la imagen durante esa primera creación. | Se verificó en *Package settings* que el paquete quedó vinculado al repositorio con acceso de Actions. Se reejecutó el workflow del mismo tag (*Re-run failed jobs*) y la publicación finalizó correctamente. |
-| El workflow advierte que `docker/login-action@v3` utiliza Node.js 20, en proceso de retiro en GitHub Actions. | Pendiente: actualizar a `docker/login-action@v4`, que utiliza Node.js 24. |
+| El workflow advierte que `docker/login-action@v3` utiliza Node.js 20, en proceso de retiro en GitHub Actions. | Actualizado `docker/login-action@v4`, que utiliza Node.js 24. |
 
 ## 8. Documentación relacionada
 
