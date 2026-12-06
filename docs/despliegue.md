@@ -214,6 +214,79 @@ no contiene secretos: incluye el código de la aplicación, que ya
 es público en el repositorio, y el modelo exportado.
 
 
+### 3.6. Trazabilidad de la imagen
+
+La trazabilidad se verificó desde el host de despliegue, a partir
+de la imagen descargada de GHCR, sin acceso al código fuente.
+
+**Descarga desde otro entorno.** Al ser un paquete público, la
+imagen se descarga sin credenciales:
+
+```text
+$ docker pull ghcr.io/maurichocho/customer-churn-api:v1.0.0-rc.1
+...
+Digest: sha256:3e0195f3eb2230c2270bac547193e8870939da1723ac3d8170f0d60ed2717041
+Status: Downloaded newer image for ghcr.io/maurichocho/customer-churn-api:v1.0.0-rc.1
+```
+
+**Commit y versión desde la imagen.** Las etiquetas OCI agregadas
+en el build identifican el commit, la versión y el repositorio:
+
+```text
+$ docker image inspect ghcr.io/maurichocho/customer-churn-api:v1.0.0-rc.1 \
+    --format '{{ json .Config.Labels }}' | python3 -m json.tool
+{
+    "org.opencontainers.image.revision": "b2bd9191b7b4c9a7410484f1f00426f508f5a2cb",
+    "org.opencontainers.image.source": "https://github.com/MauriChocho/customer-churn-ml",
+    "org.opencontainers.image.version": "v1.0.0-rc.1"
+}
+```
+
+El commit coincide con el del tag `v1.0.0-rc.1` en el repositorio.
+
+**Tag de versión y tag de commit.** Ambos tags apuntan a la misma
+imagen, con el mismo digest:
+
+```text
+$ docker images --digests ghcr.io/maurichocho/customer-churn-api
+TAG           DIGEST                                                                    IMAGE ID
+sha-b2bd919   sha256:3e0195f3eb2230c2270bac547193e8870939da1723ac3d8170f0d60ed2717041   3e0195f3eb22
+v1.0.0-rc.1   sha256:3e0195f3eb2230c2270bac547193e8870939da1723ac3d8170f0d60ed2717041   3e0195f3eb22
+```
+
+**Modelo incluido en la imagen.** La imagen contiene los metadatos
+del modelo exportado del Model Registry:
+
+```text
+$ docker run --rm ghcr.io/maurichocho/customer-churn-api:v1.0.0-rc.1 cat models/model_meta.json
+{
+  "model_name": "churn_logistic_regression",
+  "model_version": "1",
+  "run_id": "a1033ab77d204947a0cd51e8eaafc3ae"
+}
+```
+
+**Release.** El tag se publicó como pre-release en GitHub,
+indicando la imagen asociada:
+
+![Pre-release v1.0.0-rc.1 en GitHub](evidencias/despliegue/27_release_v1.0.0-rc.1.png)
+
+La cadena completa queda así:
+
+| Elemento | Valor | Cómo se verifica |
+|---|---|---|
+| Imagen | `ghcr.io/maurichocho/customer-churn-api:v1.0.0-rc.1` | GitHub Packages |
+| Digest | `sha256:3e0195f3…` | `docker images --digests` |
+| Commit | `b2bd919` | Etiqueta `org.opencontainers.image.revision` |
+| Release | `v1.0.0-rc.1` (pre-release) | GitHub Releases |
+| Modelo | `churn_logistic_regression` versión 1 | `models/model_meta.json` dentro de la imagen |
+| Run de MLflow | `a1033ab77d204947a0cd51e8eaafc3ae` | DagsHub MLflow (ver [README](../README.md)) |
+
+De esta forma, a partir de la imagen que ejecuta el servidor se
+puede identificar el código, la versión publicada y el modelo
+utilizado.
+
+
 ## 4. Despliegue en el host
 
 <!-- Pendiente: paso 3.4 -->
