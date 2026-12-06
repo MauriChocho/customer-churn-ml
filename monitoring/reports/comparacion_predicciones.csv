@@ -1,0 +1,9 @@
+indicador,referencia,produccion,diferencia
+clientes,5634.0,2500.0,-3134.0
+probabilidad_media,0.423,0.627,0.204
+probabilidad_mediana,0.39,0.687,0.297
+probabilidad_p90,0.826,0.917,0.091
+porcentaje_churn,39.688,68.76,29.072
+porcentaje_LOW,28.222,7.68,-20.542
+porcentaje_MEDIUM,32.091,23.56,-8.531
+porcentaje_HIGH,39.688,68.76,29.072
