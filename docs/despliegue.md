@@ -382,9 +382,90 @@ que la API inició y cargó el modelo.
 
 ![Servicio desplegado en estado healthy](evidencias/despliegue/28_deploy_compose_ps_healthy.png)
 
+
 ## 5. Verificación del servicio desplegado
 
-<!-- Pendiente: paso 3.5 -->
+La verificación se realizó desde el host de despliegue, con el
+servicio levantado a partir de la imagen `v1.0.0-rc.1`.
+
+### 5.1. Estado del contenedor
+
+```text
+$ docker compose ps
+NAME        IMAGE                                                STATUS
+churn-api   ghcr.io/maurichocho/customer-churn-api:v1.0.0-rc.1   Up 9 minutes (healthy)
+```
+
+### 5.2. Estado de la API
+
+```text
+$ curl -s http://localhost:8000/health | python3 -m json.tool
+{
+    "status": "ok",
+    "model_loaded": true,
+    "model_version": "1"
+}
+```
+
+### 5.3. Predicción y correlación con los logs
+
+Se envió la solicitud de ejemplo de `deploy/ejemplo_cliente.json`
+y se buscó en los logs el `request_id` devuelto por la API:
+
+```text
+$ RESP=$(curl -s -X POST http://localhost:8000/predict \
+    -H "Content-Type: application/json" \
+    -d @ejemplo_cliente.json)
+$ echo "$RESP" | python3 -m json.tool
+{
+    "prediction": "CHURN",
+    "probability": 0.9462894976918009,
+    "risk_level": "HIGH",
+    "model_version": "1",
+    "request_id": "2b6e2d45-fb5b-43f0-a8bd-7f0e1d3cac52"
+}
+
+$ RID=$(echo "$RESP" | python3 -c "import sys, json; print(json.load(sys.stdin)['request_id'])")
+$ docker compose logs api | grep "$RID"
+churn-api  | 2026-12-06 11:54:39,499 INFO churn-api - request_id=2b6e2d45-fb5b-43f0-a8bd-7f0e1d3cac52 method=POST path=/predict status_code=200 duration_ms=34.85 model_version=1
+```
+
+![Predicción en el servicio desplegado y su registro en los logs](evidencias/despliegue/29_deploy_predict_request_id_logs.png)
+
+El `request_id` de la respuesta coincide con el registrado en los
+logs. La línea de log identifica además la ruta, el código HTTP,
+el tiempo de procesamiento y la versión del modelo utilizada.
+
+### 5.4. Solicitud inválida
+
+```text
+$ curl -s -o /dev/null -w "HTTP %{http_code}\n" -X POST http://localhost:8000/predict \
+    -H "Content-Type: application/json" \
+    -d '{"tenure": -1}'
+HTTP 422
+
+$ docker compose logs api | tail -3
+churn-api  | INFO:     127.0.0.1:53116 - "GET /health HTTP/1.1" 200 OK
+churn-api  | 2026-12-06 11:56:42,089 WARNING churn-api - request_id=987db5f5-5020-4899-b7d3-27a86817eebe method=POST path=/predict status_code=422 duration_ms=1.04 model_version=1
+churn-api  | INFO:     172.18.0.1:33828 - "POST /predict HTTP/1.1" 422 Unprocessable Content
+```
+
+La solicitud inválida es rechazada antes de llegar al modelo y
+queda registrada con su propio `request_id`. La consulta a
+`/health` desde `127.0.0.1` corresponde al healthcheck que Docker
+ejecuta cada 30 segundos.
+
+### 5.5. Resumen
+
+| Verificación | Resultado esperado | Resultado obtenido |
+|---|---|---|
+| Estado del contenedor | `healthy` | `Up 9 minutes (healthy)` |
+| `GET /health` | `status: ok`, modelo cargado, versión 1 | Correcto |
+| `POST /predict` válido | HTTP 200 con predicción, probabilidad, riesgo, versión y `request_id` | Correcto (`CHURN`, 0,946, `HIGH`) |
+| Correlación con logs | Mismo `request_id` en respuesta y log | Coincide (`2b6e2d45…`), 34,85 ms |
+| `POST /predict` inválido | HTTP 422 registrado en logs | HTTP 422, registrado como `WARNING` |
+
+Los horarios de los logs están expresados en UTC.
 
 ## 6. Actualización del servicio
 
