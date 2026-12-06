@@ -289,7 +289,98 @@ utilizado.
 
 ## 4. Despliegue en el host
 
-<!-- Pendiente: paso 3.4 -->
+### 4.1. Archivos de despliegue
+
+El despliegue utiliza la carpeta [`deploy/`](../deploy/), separada
+del `compose.yaml` de la raíz del proyecto:
+
+| Archivo | Función |
+|---|---|
+| `deploy/compose.yaml` | Define el servicio a partir de la imagen publicada en GHCR. No incluye `build`: el host nunca construye la imagen. |
+| `deploy/.env.example` | Plantilla de configuración: versión de la imagen (`IMAGE_TAG`) y nivel de logs (`LOG_LEVEL`). |
+| `deploy/ejemplo_cliente.json` | Solicitud de ejemplo para verificar `POST /predict` desde el host. |
+
+El `compose.yaml` de la raíz sigue utilizándose para el
+desarrollo local, porque construye la imagen a partir del código.
+El de `deploy/` mantiene la misma configuración de puerto,
+healthcheck, logs y reinicio, pero toma la imagen publicada.
+
+La versión a desplegar es obligatoria: si `IMAGE_TAG` no está
+definida, Docker Compose no inicia el servicio. De esta forma, cada
+despliegue apunta a una versión explícita.
+
+El archivo `.env` con la configuración real no se versiona; está
+excluido por `.gitignore`.
+
+### 4.2. Preparación del host
+
+El host no clona el repositorio. Descarga únicamente los archivos
+de `deploy/`:
+
+```bash
+mkdir -p ~/deploy && cd ~/deploy
+BASE=https://raw.githubusercontent.com/MauriChocho/customer-churn-ml/main/deploy
+curl -fsSLO $BASE/compose.yaml
+curl -fsSLO $BASE/.env.example
+curl -fsSLO $BASE/ejemplo_cliente.json
+cp .env.example .env
+```
+
+### 4.3. Configuración resuelta
+
+`docker compose config` muestra la configuración final con las
+variables del `.env` ya aplicadas:
+
+```text
+$ docker compose config
+name: deploy
+services:
+  api:
+    restart: unless-stopped
+    container_name: churn-api
+    environment:
+      LOG_LEVEL: INFO
+    image: ghcr.io/maurichocho/customer-churn-api:v1.0.0-rc.1
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request; urllib.request.urlopen('http://localhost:8000/health')
+      timeout: 5s
+      interval: 30s
+      retries: 3
+      start_period: 15s
+    ports:
+      - mode: ingress
+        target: 8000
+        published: "8000"
+        protocol: tcp
+```
+
+La configuración utiliza la imagen publicada en GHCR con una
+versión explícita y no contiene instrucciones de build.
+
+### 4.4. Arranque del servicio
+
+```text
+$ docker compose pull
+ ✔ Image ghcr.io/maurichocho/customer-churn-api:v1.0.0-rc.1 Pulled
+
+$ docker compose up -d
+ ✔ Network deploy_default Created
+ ✔ Container churn-api    Started
+
+$ docker compose ps
+NAME        IMAGE                                                STATUS
+churn-api   ghcr.io/maurichocho/customer-churn-api:v1.0.0-rc.1   Up 17 seconds (healthy)
+```
+
+A los pocos segundos del arranque, el healthcheck consulta
+`/health` y el contenedor pasa a estado `healthy`, lo que indica
+que la API inició y cargó el modelo.
+
+![Servicio desplegado en estado healthy](evidencias/despliegue/28_deploy_compose_ps_healthy.png)
 
 ## 5. Verificación del servicio desplegado
 
