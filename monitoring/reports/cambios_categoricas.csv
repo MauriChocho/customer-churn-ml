@@ -1,0 +1,15 @@
+variable,categoria,porcentaje_referencia,porcentaje_produccion,diferencia
+InternetService,Fiber optic,45.2,58.6,13.3
+InternetService,DSL,32.6,30.0,-2.6
+InternetService,No,22.1,11.4,-10.7
+Contract,Month-to-month,54.2,66.5,12.3
+Contract,One year,21.4,20.0,-1.4
+Contract,Two year,24.4,13.5,-10.9
+PaymentMethod,Bank transfer (automatic),22.9,18.4,-4.5
+PaymentMethod,Credit card (automatic),20.5,19.9,-0.6
+PaymentMethod,Electronic check,34.0,43.5,9.5
+PaymentMethod,Mailed check,22.6,18.2,-4.4
+tramo_tenure,0-12,14.6,25.6,11.0
+tramo_tenure,13-24,17.5,24.9,7.4
+tramo_tenure,25-48,38.8,38.0,-0.9
+tramo_tenure,49+,29.0,11.5,-17.5

@@ -1,0 +1,15 @@
+variable,categoria,tasa_churn,clientes
+InternetService,DSL,19.4,1839
+InternetService,Fiber optic,40.5,2549
+InternetService,No,7.7,1246
+Contract,Month-to-month,38.7,3054
+Contract,One year,15.7,1207
+Contract,Two year,8.4,1373
+PaymentMethod,Bank transfer (automatic),24.1,1289
+PaymentMethod,Credit card (automatic),23.9,1156
+PaymentMethod,Electronic check,30.7,1916
+PaymentMethod,Mailed check,24.3,1273
+tramo_tenure,0-12,39.8,825
+tramo_tenure,13-24,34.5,987
+tramo_tenure,25-48,25.1,2188
+tramo_tenure,49+,16.3,1634
