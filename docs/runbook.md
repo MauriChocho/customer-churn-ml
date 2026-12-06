@@ -372,34 +372,64 @@ docker compose down
 Este comando detiene y elimina los contenedores y las redes
 administradas por el proyecto Compose, según su configuración.
 
-## 10. Actualización del servicio desplegado
+## 10. Despliegue y actualización con la imagen publicada
 
-Para una configuración de Docker Compose que utilice una
-imagen publicada en un registro de contenedores, el procedimiento
-operativo previsto es:
+En el host de despliegue, el servicio se ejecuta a partir de la
+imagen publicada en GHCR, con la configuración de la carpeta
+`deploy/`. El host no necesita el código fuente ni DVC.
+
+El procedimiento completo y su verificación se documentan en
+[Publicación en GHCR y despliegue](despliegue.md).
+
+### 10.1. Primera instalación
+
+Desde la carpeta que contiene `compose.yaml`, `.env.example` y
+`ejemplo_cliente.json`:
 
 ```bash
+cp .env.example .env
 docker compose pull
 docker compose up -d
 ```
 
-Verificar posteriormente:
+La versión a desplegar se define en `.env` mediante `IMAGE_TAG`.
+Si no está definida, el servicio no inicia.
 
-```bash
-docker compose ps
-docker compose logs --tail 100 api
-```
+### 10.2. Actualizar a una nueva versión
 
-Consultar `/health` y ejecutar una predicción válida.
+1. Indicar la nueva versión en `.env`:
 
-Confirmar que la imagen y la versión del modelo correspondan
-a las previstas para el despliegue.
+   ```bash
+   sed -i 's/^IMAGE_TAG=.*/IMAGE_TAG=<nueva_version>/' .env
+   ```
 
-Este procedimiento depende de la configuración definitiva
-de Docker Compose, GHCR y el entorno de despliegue.
+2. Descargar la imagen y reemplazar el contenedor:
 
-Su validación debe completarse durante la integración de
-CI/CD y deployment.
+   ```bash
+   docker compose pull
+   docker compose up -d
+   ```
+
+3. Verificar:
+
+   ```bash
+   docker compose ps
+   docker inspect churn-api --format '{{ index .Config.Labels "org.opencontainers.image.version" }} {{ index .Config.Labels "org.opencontainers.image.revision" }}'
+   curl -s http://localhost:8000/health
+   curl -s -X POST http://localhost:8000/predict -H "Content-Type: application/json" -d @ejemplo_cliente.json
+   ```
+
+   El contenedor debe figurar como `healthy`, con la versión y el
+   commit esperados, y la API debe responder normalmente.
+
+### 10.3. Volver a la versión anterior
+
+Indicar en `.env` el tag de la versión anterior y repetir el paso 2.
+Cada versión se conserva en GHCR con su tag.
+
+Este procedimiento se verificó actualizando el servicio de
+`v1.0.0-rc.1` a `v1.0.0-rc.2` (ver
+[Publicación en GHCR y despliegue](despliegue.md), sección 6).
 
 ## 11. Verificaciones realizadas
 
@@ -441,6 +471,22 @@ con 99 pruebas aprobadas y 4 advertencias.
 Las verificaciones de esta etapa no sustituyen las pruebas
 definitivas de la imagen Docker, CI/CD y despliegue integrado.
 
+### 11.3. Entrega final: despliegue en host Linux
+
+El 06/12/2026 se desplegó el servicio en un host Linux
+(GitHub Codespaces, Ubuntu 24.04) a partir de la imagen publicada
+en GHCR:
+
+- Contenedor en estado `healthy` con la imagen `v1.0.0-rc.1`.
+- `GET /health` con versión de modelo 1.
+- `POST /predict` válido con HTTP 200 y el mismo `request_id`
+  en la respuesta y en los logs.
+- Entrada inválida con HTTP 422, registrada en los logs.
+- Actualización a `v1.0.0-rc.2` verificada.
+
+El detalle y las evidencias se encuentran en
+[Publicación en GHCR y despliegue](despliegue.md).
+
 ## 12. Monitoreo del modelo
 
 La observabilidad operativa permite investigar la disponibilidad,
@@ -459,3 +505,4 @@ con sus resultados definitivos.
 - [Entrenamiento y registro de modelos](entrenamiento_modelos.md).
 - [Pruebas automatizadas](testing.md).
 - [API, testing y observabilidad](api_testing_observabilidad.md).
+- [Publicación en GHCR y despliegue](despliegue.md).
