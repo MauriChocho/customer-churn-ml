@@ -452,14 +452,14 @@ dónde salió el modelo y cómo llegó al servidor.
 
 | Eslabón | Valor | Dónde verificarlo |
 |---|---|---|
-| Dataset histórico | hash MD5 en `data/raw/customer_churn_historical.csv.dvc` | DVC + DagsHub |
+| Dataset histórico | MD5 `026e0519053e9c810c8da233c7ad5449` (982176 bytes) | `data/raw/customer_churn_historical.csv.dvc` + DagsHub |
 | Commit de entrenamiento | `ee6fd3bb68` | `git cat-file -t ee6fd3bb68` |
 | Run de MLflow | `a1033ab77d204947a0cd51e8eaafc3ae` | DagsHub, Experiments |
 | Modelo registrado | `churn_logistic_regression`, versión 1 | DagsHub, Models |
 | Artefacto del modelo | `churn_pipeline.joblib`, MD5 `2657e6f63a25ceda66e407c2755abf79` (8570 bytes) | `models/churn_pipeline.joblib.dvc` |
 | Metadatos del modelo | `models/model_meta.json` | repositorio |
-| Commit de la aplicación | `[hash del tag v1.0.0]` | `git rev-list -n 1 v1.0.0` |
-| Imagen | `ghcr.io/maurichocho/customer-churn-api:v1.0.0` y `sha-[7 caracteres]` | GitHub Packages |
+| Commit de la aplicación | commit al que apunta el tag `v1.0.0` | `git rev-list -n 1 v1.0.0` |
+| Imagen | `ghcr.io/maurichocho/customer-churn-api:v1.0.0` y `sha-<7 primeros caracteres del commit>` | GitHub Packages |
 | Contenedor desplegado | etiqueta `org.opencontainers.image.revision` | `docker image inspect` en el host |
 | Predicción | `request_id` de la respuesta y del log | `docker compose logs` |
 
@@ -576,7 +576,7 @@ API de inferencia con FastAPI, pruebas automatizadas, imagen Docker,
 CI/CD con GitHub Actions, publicación en GHCR, despliegue en Linux
 con Docker Compose y análisis de Data Drift con Evidently.
 
-- Versión final: `v1.0.0` (commit `[hash corto]`).
+- Versión final: `v1.0.0`.
 - Imagen: `ghcr.io/maurichocho/customer-churn-api:v1.0.0`.
 - Modelo en producción: `churn_logistic_regression` versión 1.
 
