@@ -445,6 +445,43 @@ actualización entre versiones se documentan en
 [Publicación en GHCR y despliegue](docs/despliegue.md).
 La operación diaria se describe en el [Runbook](docs/runbook.md).
 
+## Trazabilidad end-to-end
+
+Dada una predicción, esta cadena permite saber qué la generó, de
+dónde salió el modelo y cómo llegó al servidor.
+
+| Eslabón | Valor | Dónde verificarlo |
+|---|---|---|
+| Dataset histórico | hash MD5 en `data/raw/customer_churn_historical.csv.dvc` | DVC + DagsHub |
+| Commit de entrenamiento | `ee6fd3bb68` | `git cat-file -t ee6fd3bb68` |
+| Run de MLflow | `a1033ab77d204947a0cd51e8eaafc3ae` | DagsHub, Experiments |
+| Modelo registrado | `churn_logistic_regression`, versión 1 | DagsHub, Models |
+| Artefacto del modelo | `churn_pipeline.joblib`, MD5 `2657e6f63a25ceda66e407c2755abf79` (8570 bytes) | `models/churn_pipeline.joblib.dvc` |
+| Metadatos del modelo | `models/model_meta.json` | repositorio |
+| Commit de la aplicación | `[hash del tag v1.0.0]` | `git rev-list -n 1 v1.0.0` |
+| Imagen | `ghcr.io/maurichocho/customer-churn-api:v1.0.0` y `sha-[7 caracteres]` | GitHub Packages |
+| Contenedor desplegado | etiqueta `org.opencontainers.image.revision` | `docker image inspect` en el host |
+| Predicción | `request_id` de la respuesta y del log | `docker compose logs` |
+
+Limitación: los hashes DVC y el commit de entrenamiento identifican
+los artefactos, pero no prueban por sí solos que no hubo cambios
+locales antes de entrenar.
+
+## Operación rápida (runbook)
+
+Desde la carpeta `deploy/` del host Linux:
+
+| Operación | Comando |
+|---|---|
+| Levantar | `docker compose up -d` |
+| Estado | `docker compose ps` |
+| Logs | `docker compose logs` |
+| Detener | `docker compose down` |
+| Actualizar | `docker compose pull && docker compose up -d` |
+
+Para actualizar, cambiar `IMAGE_TAG` en el archivo `.env`. El
+procedimiento completo y el diagnóstico están en `docs/runbook.md`.
+
 ## Observabilidad
 
 La API incorpora mecanismos de trazabilidad y monitoreo
@@ -533,16 +570,19 @@ utilizados durante la inferencia.
 
 ## Estado del proyecto
 
-La segunda entrega incluyó la API de inferencia, los contratos
-Pydantic, las pruebas automatizadas y la contenerización
-mediante Docker y Docker Compose.
+La solución cubre el recorrido completo del laboratorio: datos
+versionados con DVC, experimentos y modelo registrado en MLflow,
+API de inferencia con FastAPI, pruebas automatizadas, imagen Docker,
+CI/CD con GitHub Actions, publicación en GHCR, despliegue en Linux
+con Docker Compose y análisis de Data Drift con Evidently.
 
-Para la entrega final se incorporaron mejoras de validación,
-trazabilidad y observabilidad, verificadas localmente mediante
-pruebas automatizadas y solicitudes reales a la API.
+- Versión final: `v1.0.0` (commit `[hash corto]`).
+- Imagen: `ghcr.io/maurichocho/customer-churn-api:v1.0.0`.
+- Modelo en producción: `churn_logistic_regression` versión 1.
 
-La integración definitiva de todos los componentes de la
-entrega final se encuentra pendiente.
+Las versiones `v1.0.0-rc.1` y `v1.0.0-rc.2` son candidatas previas
+y se conservan como evidencia del proceso de despliegue y
+actualización (ver `docs/despliegue.md`).
 
 ## Integrantes
 
