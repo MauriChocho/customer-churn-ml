@@ -81,15 +81,22 @@ El drift de `tenure` y `MonthlyCharges` es fuerte, casi cinco veces el umbral. E
 
 ### Qué cambió
 
+El reporte de Evidently indica qué variables cambiaron, pero no en qué dirección. Para eso, `monitoring/describir_cambios.py` compara los dos lotes:
+
 | Variable | Entrenamiento | Producción |
 |---|---|---|
 | `tenure` (mediana) | 35 meses | 24 meses |
 | Clientes con 12 meses o menos | 14,6% | 25,6% |
+| Clientes con más de 48 meses | 29,0% | 11,5% |
 | `MonthlyCharges` (mediana) | 74,1 | 86,1 |
+| `TotalCharges` (mediana) | 2.031,6 | 1.725,6 |
 | Fiber optic | 45,2% | 58,6% |
 | Sin servicio de internet | 22,1% | 11,4% |
 | Contrato mes a mes | 54,2% | 66,5% |
 | Contrato a dos años | 24,4% | 13,5% |
+| Pago con cheque electrónico | 34,0% | 43,5% |
+
+El pago con cheque electrónico sube 9,5 puntos, pero no supera el umbral de drift (score 0,0732).
 
 Las 11 variables con drift cuentan una sola historia: en producción hay **clientes más nuevos, con fibra óptica, contrato mes a mes y cuotas más altas**.
 
@@ -119,13 +126,14 @@ En entrenamiento el modelo marca como CHURN al 39,7% de los clientes, aunque la 
 
 ## Interpretación
 
-Las variables que más cambiaron son las más asociadas al abandono en los datos de entrenamiento:
+Las variables que más cambiaron son las más asociadas al abandono en los datos de entrenamiento. La tasa de churn de cada perfil se calcula con el `Churn` real de la partición de entrenamiento (`monitoring/describir_cambios.py`); la tasa general es 26,4%:
 
 | Perfil | Tasa de churn en entrenamiento |
 |---|---|
 | Contrato mes a mes | 38,7% (8,4% con contrato a dos años) |
 | Fiber optic | 40,5% (7,7% sin internet) |
 | 12 meses o menos de antigüedad | 39,8% (16,3% con más de 48 meses) |
+| Pago con cheque electrónico | 30,7% (alrededor de 24% con los otros medios) |
 
 En producción crece justamente la población de mayor riesgo, y el modelo responde subiendo sus probabilidades. Es un caso de **covariate drift**: cambió la distribución de las features.
 
@@ -158,17 +166,21 @@ Desde la raíz del proyecto, con los datos y el modelo descargados con DVC:
 ```bash
 python -m dvc pull data/raw/customer_churn_historical.csv.dvc data/production/customer_churn_current.csv.dvc models/churn_pipeline.joblib.dvc
 python -m monitoring.analizar_drift
+python -m monitoring.describir_cambios
 python -m monitoring.comparar_predicciones
 ```
 
 Archivos que se generan en `monitoring/reports/`:
 
-| Archivo | Contenido |
-|---|---|
-| `drift_report.html` | Reporte visual de Evidently (no se versiona: pesa 3,4 MB y se regenera) |
-| `drift_report.json` | Resultado completo del reporte |
-| `drift_por_variable.csv` | Resumen de drift por variable |
-| `comparacion_predicciones.csv` | Comparación de las predicciones del modelo |
+| Archivo | Script | Contenido |
+|---|---|---|
+| `drift_report.html` | `analizar_drift` | Reporte visual de Evidently (no se versiona: pesa 3,4 MB y se regenera) |
+| `drift_report.json` | `analizar_drift` | Resultado completo del reporte |
+| `drift_por_variable.csv` | `analizar_drift` | Resumen de drift por variable |
+| `cambios_numericas.csv` | `describir_cambios` | Media y mediana de las variables numéricas |
+| `cambios_categoricas.csv` | `describir_cambios` | Porcentaje de clientes por categoría |
+| `churn_por_perfil.csv` | `describir_cambios` | Tasa de churn por perfil en entrenamiento |
+| `comparacion_predicciones.csv` | `comparar_predicciones` | Comparación de las predicciones del modelo |
 
 El análisis se ejecutó dos veces, el 5 y el 6 de diciembre, con resultados idénticos en `drift_por_variable.csv`.
 
