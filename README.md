@@ -427,7 +427,7 @@ build finalizaron correctamente:
 `ghcr.io/maurichocho/customer-churn-api:<versión>`
 
 Cada publicación genera un tag de versión (por ejemplo,
-`v1.0.0-rc.2`) y un tag de commit (`sha-<commit>`). La imagen
+`v1.0.0`) y un tag de commit (`sha-<commit>`). La imagen
 incluye el commit de origen en sus etiquetas y el modelo
 exportado del Model Registry.
 
