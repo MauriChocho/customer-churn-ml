@@ -375,6 +375,7 @@ Se recomienda revisar durante la integración:
 
 No se modificaron los archivos de dependencias como parte
 del desarrollo de API y observabilidad.
+
 La revisión de dependencias se completó en la validación integral
 (punto 9.9).
 
@@ -612,6 +613,10 @@ monitoreo fallan al importar la librería. Se fijó `pandas<3` en
 `requirements.txt`. Con pandas 2.x, el análisis reproduce los
 resultados versionados y las 99 pruebas siguen aprobadas.
 
+Se verificó con una instalación nueva desde el `requirements.txt`
+corregido: se instala pandas 2.3.3 y el análisis de drift se ejecuta
+sin pasos manuales.
+
 Ninguno de los dos problemas afecta al CI ni a la imagen Docker:
 el CI usa Python 3.11 y no ejecuta el monitoreo, y la imagen no
 incluye `evidently`.
@@ -636,9 +641,6 @@ La primera predicción después de levantar el contenedor tardó
 
 ![Cambios por variable y comparación de predicciones](evidencias/reproducibilidad/38_validacion_clon_drift_cambios_y_predicciones.png)
 
-Se verificó con una instalación nueva desde el `requirements.txt`
-corregido: se instala pandas 2.3.3 y el análisis de drift se ejecuta
-sin pasos manuales.
 
 ## 10. Documentación relacionada
 

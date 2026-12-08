@@ -199,7 +199,6 @@ la instalación falla en Windows: `evidently` 0.6.7 limita `numpy`
 a una versión sin paquete compilado para 3.13.
 
 En Windows, si hay varias versiones instaladas, crear el entorno con
-
 `py -3.12 -m venv .venv`.
 
 ```bash
