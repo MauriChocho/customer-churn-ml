@@ -1,3 +1,4 @@
+# Requiere Python 3.11 o 3.12 (recomendado 3.12). Ver README.
 pandas<3
 numpy
 scikit-learn==1.9.1

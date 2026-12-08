@@ -194,16 +194,25 @@ cd customer-churn-ml
 
 ### 2. Crear un entorno virtual
 
-Requiere Python 3.11 o 3.12 (el CI utiliza 3.11). Con Python 3.13
-la instalación falla en Windows: `evidently` 0.6.7 limita `numpy`
-a una versión sin paquete compilado para 3.13.
+Versión recomendada: Python 3.12 (validada con 3.12.10 en Windows).
+También es compatible con Python 3.11, que utiliza el CI. Con Python
+3.13 la instalación falla en Windows: `evidently` 0.6.7 limita
+`numpy` a una versión sin paquete compilado para 3.13.
 
-En Windows, si hay varias versiones instaladas, crear el entorno con
-`py -3.12 -m venv .venv`.
+En Windows:
 
 ```bash
-python -m venv .venv
+py -3.12 -m venv .venv
 ```
+
+En Linux o Mac:
+
+```bash
+python3.12 -m venv .venv
+```
+
+Activar en Windows PowerShell:
+...
 
 Activar en Windows PowerShell:
 
