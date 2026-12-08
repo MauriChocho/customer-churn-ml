@@ -550,23 +550,11 @@ utilizados durante la inferencia.
 
 ## Limitaciones conocidas
 
-- Las pruebas de integración con MLflow utilizan llamadas
-  simuladas y no verifican la conexión real con DagsHub.
-- `dvc status` y `dvc pull` sin indicar archivos no encuentran
-  los archivos versionados, por las reglas con excepción del
-  `.gitignore`. Se indican los archivos `.dvc` explícitamente.
-- La construcción de la imagen Docker se verifica en GitHub
-  Actions; la prueba desde un clon limpio en Windows no incluyó
-  Docker local.
-- Las mediciones individuales de latencia no constituyen
-  pruebas de carga.
-- La observabilidad implementada no incluye alertas automáticas
-  ni plataformas externas de monitoreo.
-- El despliegue se verificó en GitHub Codespaces, un entorno
-  Linux temporal. Un servicio permanente requeriría una máquina
-  virtual o un servidor dedicado; el procedimiento sería el mismo.
-- Las verificaciones definitivas de Model Monitoring deben
-  incorporarse durante la integración.
+- Las pruebas de integración con MLflow utilizan llamadas simuladas y no verifican la conexión real con DagsHub.
+- `dvc status` y `dvc pull` sin indicar archivos no encuentran los archivos versionados, por las reglas con excepción del `.gitignore`. Se indican los archivos `.dvc` explícitamente.
+- Las mediciones individuales de latencia no constituyen pruebas de carga.
+- La observabilidad implementada no incluye alertas automáticas ni plataformas externas de monitoreo.
+- El despliegue se verificó en GitHub Codespaces, un entorno Linux temporal. Un servicio permanente requeriría una máquina virtual o un servidor dedicado; el procedimiento sería el mismo.
 
 ## Estado del proyecto
 
