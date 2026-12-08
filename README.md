@@ -340,15 +340,12 @@ El proyecto utiliza pytest para verificar:
 - Endpoints y errores HTTP.
 - Trazabilidad y observabilidad.
 
-Resultado de referencia de la rama de API y observabilidad,
-verificado el 03/12/2026:
+Resultado de las pruebas automatizadas sobre la rama main,
+verificado el 08/12/2026, en el commit `f735a26`:
 
 ```text
-99 passed, 4 warnings in 21.76s
+99 passed, 4 warnings in 23.84s
 ```
-
-El resultado definitivo debe actualizarse luego de integrar
-todos los componentes de la entrega final.
 
 Consultar [Pruebas automatizadas](docs/testing.md).
 

@@ -1,4 +1,3 @@
-
 # Entrenamiento, experimentación y registro de modelos
 
 ## 1. Objetivo
@@ -135,6 +134,10 @@ del modelo.
 
 Con cloudpickle se pudo registrar correctamente el pipeline completo
 en DagsHub.
+
+**Evidencia de los experimentos registrados en MLflow/DagsHub:**
+
+![Experimentos registrados en MLflow](evidencias/entrenamiento/01_mlflow_experimentos_registrados.png)
 
 ## 5. Entrenamiento de modelos
 
@@ -289,6 +292,11 @@ selección se encuentra en:
 
 [Comparación de modelos](../src/evaluation/comparacion_modelos.md).
 
+**Evidencia del experimento seleccionado, sus parámetros, métricas
+y commit de entrenamiento:**
+
+![Experimento de Logistic Regression](evidencias/entrenamiento/03_mlflow_experimento_modelo_seleccionado.png)
+
 ## 7. Model Registry
 
 El modelo candidato está registrado en el Model Registry de MLflow,
@@ -302,6 +310,10 @@ en el DagsHub del equipo.
 | Run | `logistic_regression` |
 | Run ID | `a1033ab77d204947a0cd51e8eaafc3ae` |
 | Commit de entrenamiento | `ee6fd3bb68` |
+
+**Evidencia del modelo registrado y su versión:**
+
+![Modelo registrado en MLflow](evidencias/entrenamiento/02_mlflow_model_registry.png)
 
 Para cargar esta versión desde Python:
 
