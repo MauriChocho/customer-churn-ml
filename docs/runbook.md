@@ -495,8 +495,9 @@ los errores y la latencia del servicio.
 El monitoreo del comportamiento predictivo y el análisis de
 Data Drift corresponden al componente de Model Monitoring.
 
-La documentación de dicho componente debe integrarse junto
-con sus resultados definitivos.
+La metodología, los resultados del análisis de Data Drift,
+sus limitaciones y las acciones recomendadas se documentan en
+[Monitoreo del modelo y análisis de Data Drift](monitoreo.md).
 
 ## 13. Documentación relacionada
 
@@ -506,3 +507,4 @@ con sus resultados definitivos.
 - [Pruebas automatizadas](testing.md).
 - [API, testing y observabilidad](api_testing_observabilidad.md).
 - [Publicación en GHCR y despliegue](despliegue.md).
+- [Monitoreo del modelo y análisis de Data Drift](monitoreo.md).
