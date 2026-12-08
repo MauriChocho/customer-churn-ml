@@ -513,12 +513,17 @@ Más información:
 
 ## Model Monitoring y Data Drift
 
-Sección pendiente de completar con los resultados definitivos
-del monitoreo del modelo y el análisis de Data Drift.
+El proyecto incorpora un análisis de Data Drift para comparar los datos de referencia del entrenamiento con un lote de producción simulada.
 
-El monitoreo del modelo complementa la observabilidad operativa
-de la API, permitiendo analizar posibles cambios en los datos
-utilizados durante la inferencia.
+El análisis detectó drift en 11 de las 19 variables evaluadas (58 %). Los cambios más importantes se observaron en `tenure` y `MonthlyCharges`, además de variaciones en algunos perfiles de clientes asociados a una mayor tasa de churn.
+
+El monitoreo también permite identificar un incremento de clientes clasificados como de alto riesgo (HIGH).
+
+La detección de drift no implica necesariamente una pérdida de rendimiento del modelo. Como el lote de producción no contiene etiquetas reales de churn, no es posible medir su precisión actual ni confirmar si las predicciones son correctas.
+
+**Acción recomendada:** conseguir etiquetas reales, monitorear los siguientes lotes y evaluar el rendimiento antes de decidir un reentrenamiento.
+
+Más información: [Monitoreo del modelo y análisis de Data Drift](docs/monitoreo.md).
 
 ## Documentación técnica
 

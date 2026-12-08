@@ -671,9 +671,7 @@ pendientes.
   concretos, sin realizar una auditoría integral de seguridad.
 - Las verificaciones manuales corresponden a una ejecución
   local en Windows.
-- La recuperación desde cero mediante DVC y las verificaciones
-  finales de CI/CD y deployment deben validarse durante
-  la integración del proyecto.
+- Las verificaciones de reproducibilidad, CI/CD y deployment se documentan en sus respectivos apartados del proyecto.
 
 La observabilidad operativa de la API no debe confundirse con
 el monitoreo del comportamiento predictivo del modelo.
