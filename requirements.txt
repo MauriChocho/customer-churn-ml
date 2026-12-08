@@ -1,4 +1,4 @@
-pandas
+pandas<3
 numpy
 scikit-learn==1.9.1
 matplotlib
