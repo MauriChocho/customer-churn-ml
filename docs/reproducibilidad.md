@@ -21,6 +21,9 @@ para que Python reconozca correctamente los módulos de `src/`.
 
 ## 3. Crear y activar un entorno virtual
 
+Requiere Python 3.11 o 3.12. En Windows, con varias versiones
+instaladas: `py -3.12 -m venv .venv`. Ver el punto 9.9.
+
 Crear el entorno:
 
 ```bash
@@ -372,6 +375,8 @@ Se recomienda revisar durante la integración:
 
 No se modificaron los archivos de dependencias como parte
 del desarrollo de API y observabilidad.
+La revisión de dependencias se completó en la validación integral
+(punto 9.9).
 
 ### 9.4. Verificaciones realizadas sobre DVC
 
@@ -574,6 +579,66 @@ cuando el modelo no está disponible:
 Después de la prueba se restauró el modelo y su huella MD5
 volvió a coincidir con la del punto 5.4
 (`2657E6F63A25CEDA66E407C2755ABF79`).
+
+### 9.9. Validación integral desde un clon limpio (entrega final)
+
+Fecha: 08/12/2026. Commit validado: `f735a26`.
+
+Entorno: Windows, Python 3.12.10, Docker 29.9.2, en una carpeta
+nueva y sin archivos previos del proyecto. La validación la
+realizó un integrante distinto del autor de la automatización.
+
+| Paso | Comando | Resultado |
+|---|---|---|
+| Instalación | `pip install -r requirements.txt` | Correcta con Python 3.12 (ver hallazgo 1) |
+| Preparación | `python -m scripts.preparar_modelo` | `Listo`: modelo, dataset y metadatos |
+| Pruebas | `python -m pytest test -q` | 99 passed, 4 warnings, sin fallos |
+| Docker | `docker compose up --build -d` | Contenedor `healthy` |
+| `/health` | `curl` | Modelo cargado, versión 1 |
+| `/predict` válido | `curl` | HTTP 200, `CHURN`, 0,946, `HIGH` |
+| `/predict` inválido | `curl` | HTTP 422, registrado como `WARNING` |
+| Logs | `docker compose logs` | Mismo `request_id`, `duration_ms` y versión del modelo |
+| Drift | `monitoring.*` | 11 de 19 variables, resultados idénticos a los versionados (ver hallazgo 2) |
+
+**Hallazgo 1: Python 3.13.** La instalación falla en Windows:
+`evidently` 0.6.7 limita `numpy` a menos de 2.1, y la versión
+resultante no tiene un paquete compilado para Python 3.13. Con
+Python 3.12 la instalación es correcta. Se documentó el requisito
+de Python 3.11 o 3.12 en el README.
+
+**Hallazgo 2: pandas 3.** Sin una versión fijada, se instala
+pandas 3, que es incompatible con `evidently` 0.6.7: los scripts de
+monitoreo fallan al importar la librería. Se fijó `pandas<3` en
+`requirements.txt`. Con pandas 2.x, el análisis reproduce los
+resultados versionados y las 99 pruebas siguen aprobadas.
+
+Ninguno de los dos problemas afecta al CI ni a la imagen Docker:
+el CI usa Python 3.11 y no ejecuta el monitoreo, y la imagen no
+incluye `evidently`.
+
+Al regenerar los reportes, `drift_por_variable.csv` y
+`comparacion_predicciones.csv` resultan idénticos a los
+versionados. `drift_report.json` solo difiere en la fecha de
+ejecución que registra Evidently (05/12/2026 frente a 08/12/2026).
+
+La primera predicción después de levantar el contenedor tardó
+530 ms; las siguientes, decenas de milisegundos.
+
+![Preparación del modelo](evidencias/reproducibilidad/33_validacion_clon_preparar_modelo.png)
+
+![Pruebas](evidencias/reproducibilidad/34_validacion_clon_pytest_99_passed.png)
+
+![Contenedor healthy](evidencias/reproducibilidad/35_validacion_clon_compose_healthy.png)
+
+![Predicción y logs](evidencias/reproducibilidad/36_validacion_clon_predict_request_id_logs.png)
+
+![Drift por variable](evidencias/reproducibilidad/37_validacion_clon_drift_11_de_19.png)
+
+![Cambios por variable y comparación de predicciones](evidencias/reproducibilidad/38_validacion_clon_drift_cambios_y_predicciones.png)
+
+Se verificó con una instalación nueva desde el `requirements.txt`
+corregido: se instala pandas 2.3.3 y el análisis de drift se ejecuta
+sin pasos manuales.
 
 ## 10. Documentación relacionada
 
