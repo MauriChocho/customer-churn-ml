@@ -77,7 +77,7 @@ El drift de `tenure` y `MonthlyCharges` es fuerte, casi cinco veces el umbral. E
 
 ![Detalle de tenure](evidencias/monitoreo/28_drift_tenure.png)
 
-![Detalle de MonthlyCharges](evidencias/monitoreo/30_drift_monthlyCharges.png)
+![Detalle de MonthlyCharges](evidencias/monitoreo/29_drift_monthlyCharges.png)
 
 ### Qué cambió
 
@@ -122,7 +122,7 @@ De los 2.500 clientes de producción, unos 1.719 quedan en HIGH. Con la proporci
 
 El porcentaje de CHURN coincide con el de HIGH porque el modelo predice CHURN desde una probabilidad de 0,50, que es también el umbral de HIGH.
 
-En entrenamiento el modelo marca como CHURN al 39,7% de los clientes, aunque la tasa real de abandono es del 26,4%. Es un efecto de `class_weight="balanced"`, elegido para priorizar el Recall. Por eso las probabilidades se interpretan en términos relativos: subieron 0,30 en la mediana, pero 0,69 no significa que se vaya el 69% de los clientes.
+En entrenamiento el modelo marca como CHURN al 39,7% de los clientes, aunque la tasa real de abandono es del 26,4%. Esto es esperable con class_weight="balanced", elegido para priorizar el Recall, que da más peso a la clase minoritaria durante el entrenamiento. No evaluamos la calibración de las probabilidades (por ejemplo, con una curva de calibración o el Brier score), así que no podemos afirmar si están calibradas o no. Por eso se interpretan en términos relativos: subieron 0,30 en la mediana, pero una probabilidad de 0,69 no debe leerse como que se vaya el 69% de los clientes.
 
 ## Interpretación
 
@@ -157,7 +157,7 @@ Detectar drift no implica que el modelo haya empeorado.
 - El lote de producción no tiene `Churn`: no se pueden calcular Accuracy, Precision, Recall ni F1.
 - Es un único lote, comparado una vez. No muestra si el cambio es puntual o una tendencia.
 - Los umbrales de drift (0,1) son los que Evidently usa por defecto, no fueron ajustados al negocio.
-- Las probabilidades del modelo no están calibradas (por `class_weight="balanced"`), así que se comparan de forma relativa.
+- No se evaluó la calibración de las probabilidades. Como el modelo se entrenó con `class_weight="balanced"`, no se asume que representen tasas reales de abandono, y se comparan de forma relativa entre referencia y producción.
 
 ## Cómo reproducirlo
 
@@ -188,5 +188,5 @@ El análisis se ejecutó dos veces, el 5 y el 6 de diciembre, con resultados id�
 
 - **Observabilidad de la API** ([api_testing_observabilidad.md](api_testing_observabilidad.md)): mide si el servicio responde, cuánto tarda y cuántos errores tiene. Este documento mide si los datos y las predicciones siguen siendo como los de entrenamiento. Son complementarios.
 - **Reproducibilidad** ([reproducibilidad.md](reproducibilidad.md)): el lote de producción se versiona con DVC, igual que el histórico y el modelo.
-- **Operación** ([runbook.md](runbook.md)): los dos comandos de monitoreo se pueden ejecutar con cada lote nuevo.
+- **Operación** ([runbook.md](runbook.md)): los tres comandos de monitoreo se pueden ejecutar con cada lote nuevo.
 - **Próximo paso:** en un sistema real, el lote a monitorear saldría de las predicciones registradas por la API desplegada.
